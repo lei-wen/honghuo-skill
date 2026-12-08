@@ -28,7 +28,7 @@
 
 子技能入口：[`mcn-provider-skill`](honghuo-skill/skills/mcn-provider-skill/SKILL.md)
 
-路由规则、统一鉴权和完整查询流程见[技能入口](honghuo-skill/SKILL.md)。
+完整的意图路由和决策边界见[接口指南路由表](honghuo-skill/references/routes.md)，统一鉴权和查询流程见[技能入口](honghuo-skill/SKILL.md)。
 
 ## 使用方式
 
@@ -41,8 +41,11 @@
 
 ```text
 honghuo-skill/                            # 一级：技能入口
-├── SKILL.md                              # 路由、统一鉴权、查询流程
+├── SKILL.md                              # 路由入口、统一鉴权、查询流程
 ├── agents/openai.yaml
+├── references/
+│   ├── installation.md                   # 安装位置、凭据与运行环境
+│   └── routes.md                         # 接口指南路由表与决策边界
 └── skills/
     ├── mcn-api-skill/                    # 二级：粉丝经济数据
     │   ├── SKILL.md
@@ -103,7 +106,7 @@ cd honghuo-skill
 请用 Git 从 https://github.com/lei-wen/honghuo-skill 克隆 master 分支，将其中的 honghuo-skill/ 子目录完整复制到当前客户端的用户级技能根目录。安装后告诉我技能路径和调用方式。
 ```
 
-也可以手动复制该子目录。保留 `SKILL.md`、`agents/` 和 `skills/`，安装后开启新会话或按客户端要求刷新技能索引。
+也可以手动复制该子目录。保留 `SKILL.md`、`agents/`、`references/` 和 `skills/`，安装后开启新会话或按客户端要求刷新技能索引。安装位置、项目级目录和凭据配置详见[安装与运行环境](honghuo-skill/references/installation.md)。
 
 ## 本地配置
 
@@ -114,6 +117,8 @@ cd honghuo-skill
 | `MCN_API_APP_ID` | `app-id` 请求头 |
 | `MCN_API_APP_SECRET` | `app-secret` 请求头 |
 | `MCN_API_ACCESS_TOKEN` | JSON 顶层 `access_token`；知识付费内容样本表不需要 |
+
+`.env` 不会被技能自动加载，桌面应用需在继承变量的环境中启动。凭据配置、网络白名单和快速验证见[安装与运行环境](honghuo-skill/references/installation.md)。
 
 调用模板使用 Bash、curl 和 jq。知识付费样本接口和服务商用户数据接口在飞书原文中使用 HTTP，鉴权信息会明文传输，仅在允许明文请求的受信网络内调用。
 

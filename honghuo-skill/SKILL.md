@@ -12,16 +12,19 @@ metadata:
 
 ## 路由
 
-| 数据域 | 用户意图 | 指南 |
-|---|---|---|
-| 粉丝经济 | 作者资料、推单、粉丝和经营指标 | [作者经营主表](skills/mcn-api-skill/skills/mcn-api-creator-stat/SKILL.md) |
-| 粉丝经济 | 知识付费作品、销量和内容表现 | [知识付费内容样本表](skills/mcn-api-skill/skills/mcn-api-content-sample/SKILL.md) |
-| 粉丝经济 | 赛后复盘正文、关联作品和复盘结果 | [复盘内容样本表](skills/mcn-api-skill/skills/mcn-api-review-content/SKILL.md) |
-| 粉丝经济 | 逐笔订单、收入、支付、分账和退款 | [订单收入明细表](skills/mcn-api-skill/skills/mcn-api-content-order/SKILL.md) |
-| 服务商统计 | 逐作者明细或整体汇总的推单、阅读、解锁、订单和金额 | [服务商作者数据](skills/mcn-provider-skill/skills/mcn-provider-author-stats/SKILL.md) |
-| 服务商统计 | 付费用户、订单、金额、人均订单和客单价 | [服务商用户数据](skills/mcn-provider-skill/skills/mcn-provider-user-stats/SKILL.md) |
+数据分两类、六个接口。先读取 [references/routes.md](references/routes.md)，按用户的数据域、对象和动作选择三级接口指南，再完整读取该指南的参数、模板和字段映射。
 
-两个子技能的入口分别是[粉丝经济数据](skills/mcn-api-skill/SKILL.md)和[服务商数据统计](skills/mcn-provider-skill/SKILL.md)。
+- 二级子技能[粉丝经济数据](skills/mcn-api-skill/SKILL.md)：四个接口指南，覆盖作者经营、知识付费内容、复盘内容和订单收入。
+- 二级子技能[服务商数据统计](skills/mcn-provider-skill/SKILL.md)：两个接口指南，覆盖大牛 UGC 和大神 PGC 的作者与用户日月统计。
+
+以下说法容易歧义，先澄清：
+
+- “作者数据”：作者经营快照，还是按日或按月的统计。
+- “订单”：逐笔订单明细，还是订单量和金额等汇总指标。
+- “内容”：知识付费作品，还是赛后复盘。
+- “推单数据”：UGC 还是 PGC，日维度还是月维度。
+
+用户询问支持哪些数据时，按 routes.md 的分组作答；请求文档尚未定义的能力时，说明当前支持范围。
 
 ## 凭据与请求
 
@@ -37,6 +40,7 @@ metadata:
 - 缺少变量时，提示用户在本地进程环境中设置对应变量，不询问具体值。
 - 知识付费内容样本表和服务商用户数据接口在飞书原文中使用 HTTP，鉴权信息会明文传输，仅在允许明文请求的受信网络中调用。
 - 域名和完整 URL 固定在各接口指南中。调用模板使用 Bash、curl，JSON 请求另用 jq。
+- 安装位置、不同 Agent 的调用方式和本地/云端凭据配置见 [references/installation.md](references/installation.md)。
 
 ## 查询流程
 
