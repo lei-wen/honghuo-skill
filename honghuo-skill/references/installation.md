@@ -1,6 +1,6 @@
 # 安装与运行环境
 
-本 Skill 遵循 Agent Skills 开放格式。安装时必须复制完整的 `honghuo-skill/` 目录，不能只复制入口 `SKILL.md`，否则总 Skill 无法读取路由表、鉴权说明和六个接口指南。
+本 Skill 遵循 Agent Skills 开放格式。安装时必须复制完整的 `honghuo-skill/` 目录，不能只复制入口 `SKILL.md`，否则总 Skill 无法读取路由表、鉴权说明、六个查询接口指南和推单子技能。
 
 ## 安装位置
 
@@ -27,11 +27,20 @@ export MCN_API_ACCESS_TOKEN='你的访问令牌'
 
 `.env` 不会被本 Skill 自动加载。桌面应用必须在继承这些变量的环境中启动；云端 Agent 必须在平台的 Secrets 或 Environment Variables 中单独配置。本机 shell 配置不会自动同步到云端。
 
+UGC 推单另支持三个可选变量，未设置时使用脚本默认值：
+
+```bash
+export MCN_API_BASE_URL='https://api.17honghuoyun.com/api/feishu/addRcmd'
+export MCN_API_TIMEOUT='30'
+export MCN_API_MAX_MATCHES='6'
+```
+
 调用还需要：
 
 - 允许访问 `https://api.17honghuoyun.com`、`http://api.51aitou.com` 和 `http://api.17honghuoyun.com`；
 - 如果服务端启用了 IP 白名单，将 Agent 的实际出口 IP 加入允许列表；
 - Bash 与 curl。JSON 请求模板另需 jq。
+- 推单脚本使用 Python 3，仅依赖标准库；干跑校验不联网、不需要凭据。
 - 知识付费内容样本表和服务商用户数据接口在飞书原文中使用 HTTP，鉴权信息会明文传输，仅在允许明文请求的受信网络中调用。
 
 不要把真实凭据写入仓库、Skill、聊天消息、命令参数或长期日志。
@@ -44,6 +53,7 @@ export MCN_API_ACCESS_TOKEN='你的访问令牌'
 test -n "$MCN_API_APP_ID" && echo 'MCN_API_APP_ID 已配置'
 test -n "$MCN_API_APP_SECRET" && echo 'MCN_API_APP_SECRET 已配置'
 test -n "$MCN_API_ACCESS_TOKEN" && echo 'MCN_API_ACCESS_TOKEN 已配置'
+python3 --version
 ```
 
 查询作者经营主表第 1 页：

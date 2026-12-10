@@ -1,0 +1,22 @@
+{
+  "creator_uid": "59238317",
+  "price": "28",
+  "title": "稳胆2串1: 主场龙+防守大战",
+  "content": "第一场：主队近期主场三连胜，攻防两端都占优，看好主胜保平。\n第二场: 客队让球后仍有实力差距，让负更稳。",
+  "matches": [
+    {
+      "match_id2": "2738034",
+      "play_option": [
+        {"lottery_type": "胜平负", "option": "胜、平"},
+        {"lottery_type": "比分", "option": ["2:1", "1:0"]}
+      ]
+    },
+    {
+      "match_id2": "2798218",
+      "play_option": [
+        {"lottery_type": "让球胜平负", "option": "让负"},
+        {"lottery_type": "总进球", "option": "2、3"}
+      ]
+    }
+  ]
+}

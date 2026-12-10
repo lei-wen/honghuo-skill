@@ -1,6 +1,6 @@
 # 红火数据查询 Agent Skill
 
-`honghuo-skill` 是遵循 [Agent Skills 开放格式](https://agentskills.io/) 的红火数据统一入口，覆盖粉丝经济数据与服务商数据统计两类数据、六个接口。技能按两级组织：二级子技能按数据域划分，三级接口指南对应具体数据表。Agent 先按用户意图路由到二级子技能，再读取三级指南中的请求模板、参数和字段映射，确认口径后按接口规则分页。
+`honghuo-skill` 是遵循 [Agent Skills 开放格式](https://agentskills.io/) 的红火数据统一入口，覆盖粉丝经济数据、服务商数据统计和 UGC 推单三类能力、七个接口。技能按两级组织：二级子技能按数据域或动作划分，三级接口指南对应具体数据表。Agent 先按用户意图路由到二级子技能，再读取三级指南中的请求模板、参数和字段映射，确认口径后按接口规则分页；推单在发送前需要确认。
 
 ## 能力范围
 
@@ -28,6 +28,16 @@
 
 子技能入口：[`mcn-provider-skill`](honghuo-skill/skills/mcn-provider-skill/SKILL.md)
 
+### 推单发布（二级子技能 `ugc-push-skill`）
+
+该子技能没有三级指南，直接由自身入口提供完整说明。
+
+| 能力 | 说明 | 指南 |
+|---|---|---|
+| UGC 自动推单 | 字段强映射、玩法与选项转换、干跑校验、逐条推送，返回 `p_uuid` 与机审结果 | [`ugc-push-skill`](honghuo-skill/skills/ugc-push-skill/SKILL.md) |
+
+子技能入口：[`ugc-push-skill`](honghuo-skill/skills/ugc-push-skill/SKILL.md)
+
 完整的意图路由和决策边界见[接口指南路由表](honghuo-skill/references/routes.md)，统一鉴权和查询流程见[技能入口](honghuo-skill/SKILL.md)。
 
 ## 使用方式
@@ -36,12 +46,13 @@
 - **日期口径**：日维度用 `yyyy-MM-dd`，月维度用 `yyyy-MM`。相对日期按对话中的业务时区换算，并检查是否为有效日历值。
 - **分页与回补**：从第 1 页开始，先判断 HTTP 和业务结果，再依据记录和分页信息决定是否继续。按日回补使用业务时区的自然日，逐页完成当天后再进入下一天。
 - **结果整理**：按各指南的字段映射展示或导出，保留接口口径和原值。遇到未知响应结构、重复页或中途失败时，保留已完成的页和日期并注明缺口。
+- **推单发布**：属于写操作。先干跑校验并展示账号、价格、场次、玩法和标题正文摘要，用户确认或明确要求自动推单后再发送，结果逐条回报 `p_uuid` 和机审结论。
 
 ## 目录结构
 
 ```text
 honghuo-skill/                            # 一级：技能入口
-├── SKILL.md                              # 路由入口、统一鉴权、查询流程
+├── SKILL.md                              # 路由入口、统一鉴权、查询与推单流程
 ├── agents/openai.yaml
 ├── references/
 │   ├── installation.md                   # 安装位置、凭据与运行环境
@@ -54,14 +65,21 @@ honghuo-skill/                            # 一级：技能入口
     │       ├── mcn-api-content-sample/   # 三级：知识付费内容样本表
     │       ├── mcn-api-review-content/   # 三级：复盘内容样本表
     │       └── mcn-api-content-order/    # 三级：订单收入明细表
-    └── mcn-provider-skill/               # 二级：服务商数据统计
+    ├── mcn-provider-skill/               # 二级：服务商数据统计
+    │   ├── SKILL.md
+    │   └── skills/
+    │       ├── mcn-provider-author-stats/ # 三级：服务商作者数据
+    │       └── mcn-provider-user-stats/   # 三级：服务商用户数据
+    └── ugc-push-skill/                   # 二级：UGC 推单发布，无三级指南
         ├── SKILL.md
-        └── skills/
-            ├── mcn-provider-author-stats/ # 三级：服务商作者数据
-            └── mcn-provider-user-stats/   # 三级：服务商用户数据
+        ├── examples/plan.example.json
+        ├── references/
+        │   ├── api-contract.md
+        │   └── option-codes.md
+        └── scripts/push_ugc.py
 ```
 
-每个三级目录内都包含一份 `SKILL.md`，提供接口地址、请求参数、调用模板和响应字段映射。
+每个三级目录内都包含一份 `SKILL.md`，提供接口地址、请求参数、调用模板和响应字段映射。`ugc-push-skill` 没有三级目录，由自身 `SKILL.md` 提供完整说明。
 
 ## 支持的 Agent
 
@@ -110,7 +128,7 @@ cd honghuo-skill
 
 ## 本地配置
 
-六个接口共用一组鉴权变量，让 Agent 进程继承即可。变量名见 [.env.example](.env.example)。
+七个接口共用一组鉴权变量，让 Agent 进程继承即可。变量名见 [.env.example](.env.example)。
 
 | 环境变量 | 用途 |
 |---|---|
@@ -118,9 +136,11 @@ cd honghuo-skill
 | `MCN_API_APP_SECRET` | `app-secret` 请求头 |
 | `MCN_API_ACCESS_TOKEN` | JSON 顶层 `access_token`；知识付费内容样本表不需要 |
 
+UGC 推单另支持可选变量 `MCN_API_BASE_URL`、`MCN_API_TIMEOUT` 和 `MCN_API_MAX_MATCHES`，未设置时使用脚本默认值。
+
 `.env` 不会被技能自动加载，桌面应用需在继承变量的环境中启动。凭据配置、网络白名单和快速验证见[安装与运行环境](honghuo-skill/references/installation.md)。
 
-调用模板使用 Bash、curl 和 jq。知识付费样本接口和服务商用户数据接口在飞书原文中使用 HTTP，鉴权信息会明文传输，仅在允许明文请求的受信网络内调用。
+调用模板使用 Bash、curl 和 jq；推单脚本使用 Python 3，仅依赖标准库。知识付费样本接口和服务商用户数据接口在飞书原文中使用 HTTP，鉴权信息会明文传输，仅在允许明文请求的受信网络内调用。
 
 ## 调用示例
 
@@ -129,6 +149,7 @@ cd honghuo-skill
 拉取昨天各知识付费作品的销量。
 查询 2026 年 11 月大牛推单逐作者的订单量。
 查询昨天 PGC 付费用户数。
+把这份 2 串 1 方案推送到账号 59238317，价格 28。
 ```
 
 接口依据 [飞书《粉丝经济数据 API》](https://jnjr8fzspd.feishu.cn/docx/Si2tdPkN5oHiXKxZuFBcLkJRnBg) 和 [飞书《服务商数据统计 接口文档》](https://jnjr8fzspd.feishu.cn/docx/VevRdKlewodt7rxVljzcfyAgnmh)
