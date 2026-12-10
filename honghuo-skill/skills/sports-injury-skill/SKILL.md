@@ -7,7 +7,7 @@ description: >-
   后自动入库。触发词：伤停同步、伤停入库、上传伤停解读、同步伤停信息、
   BatchAddInjuryCustom。仅当用户明确要求同步/入库/上传时调用；只生成或修改
   解读文案时不要调用接口。
-license: Apache-2.0
+license: MIT
 metadata:
   author: lei-wen
   version: "1.2.2"

@@ -1,6 +1,7 @@
 ---
 name: honghuo-skill
 description: 查询红火粉丝经济与服务商数据，推送 UGC 推单方案并同步伤停解读。涵盖作者经营主表、知识付费内容样本、复盘内容样本、订单收入明细、大牛 UGC 和大神 PGC 的作者与用户日月统计，以及 addRcmd 推单、机审、p_uuid 回执和 BatchAddInjuryCustom 伤停入库。
+license: MIT
 metadata:
   version: "1.2.0"
   display_name_zh: "红火数据查询"
