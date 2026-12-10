@@ -1,6 +1,6 @@
 # 红火数据查询 Agent Skill
 
-`honghuo-skill` 是遵循 [Agent Skills 开放格式](https://agentskills.io/) 的红火数据统一入口，覆盖粉丝经济数据、服务商数据统计和 UGC 推单三类能力、七个接口。技能按两级组织：二级子技能按数据域或动作划分，三级接口指南对应具体数据表。Agent 先按用户意图路由到二级子技能，再读取三级指南中的请求模板、参数和字段映射，确认口径后按接口规则分页；推单在发送前需要确认。
+`honghuo-skill` 是遵循 [Agent Skills 开放格式](https://agentskills.io/) 的红火数据统一入口，覆盖粉丝经济数据、服务商数据统计、UGC 推单和伤停解读同步四类能力、八个接口。技能按两级组织：二级子技能按数据域或动作划分，三级接口指南对应具体数据表。Agent 先按用户意图路由到二级子技能，再读取三级指南中的请求模板、参数和字段映射，确认口径后按接口规则分页；推单和伤停入库在发送前需要确认。
 
 ## 能力范围
 
@@ -38,6 +38,16 @@
 
 子技能入口：[`ugc-push-skill`](honghuo-skill/skills/ugc-push-skill/SKILL.md)
 
+### 伤停解读同步（二级子技能 `sports-injury-skill`）
+
+该子技能没有三级指南，直接由自身入口提供完整说明。
+
+| 能力 | 说明 | 指南 |
+|---|---|---|
+| 伤停解读入库 | 字段映射、格式归一、文案与数据一致性校验，dry-run 通过后调用 `BatchAddInjuryCustom` 批量入库 | [`sports-injury-skill`](honghuo-skill/skills/sports-injury-skill/SKILL.md) |
+
+子技能入口：[`sports-injury-skill`](honghuo-skill/skills/sports-injury-skill/SKILL.md)
+
 完整的意图路由和决策边界见[接口指南路由表](honghuo-skill/references/routes.md)，统一鉴权和查询流程见[技能入口](honghuo-skill/SKILL.md)。
 
 ## 使用方式
@@ -47,12 +57,13 @@
 - **分页与回补**：从第 1 页开始，先判断 HTTP 和业务结果，再依据记录和分页信息决定是否继续。按日回补使用业务时区的自然日，逐页完成当天后再进入下一天。
 - **结果整理**：按各指南的字段映射展示或导出，保留接口口径和原值。遇到未知响应结构、重复页或中途失败时，保留已完成的页和日期并注明缺口。
 - **推单发布**：属于写操作。先干跑校验并展示账号、价格、场次、玩法和标题正文摘要，用户确认或明确要求自动推单后再发送，结果逐条回报 `p_uuid` 和机审结论。
+- **伤停入库**：属于写操作。只有用户明确要求同步、入库或上传时才调用接口；先 `--dry-run` 校验并展示字段与警告，有错误不提交，成功与否以 `errcode` 为准。
 
 ## 目录结构
 
 ```text
 honghuo-skill/                            # 一级：技能入口
-├── SKILL.md                              # 路由入口、统一鉴权、查询与推单流程
+├── SKILL.md                              # 路由入口、统一鉴权、查询、推单与入库流程
 ├── agents/openai.yaml
 ├── references/
 │   ├── installation.md                   # 安装位置、凭据与运行环境
@@ -70,16 +81,23 @@ honghuo-skill/                            # 一级：技能入口
     │   └── skills/
     │       ├── mcn-provider-author-stats/ # 三级：服务商作者数据
     │       └── mcn-provider-user-stats/   # 三级：服务商用户数据
-    └── ugc-push-skill/                   # 二级：UGC 推单发布，无三级指南
+    ├── ugc-push-skill/                   # 二级：UGC 推单发布，无三级指南
+    │   ├── SKILL.md
+    │   ├── examples/plan.example.json
+    │   ├── references/
+    │   │   ├── api-contract.md
+    │   │   └── option-codes.md
+    │   └── scripts/push_ugc.py
+    └── sports-injury-skill/              # 二级：伤停解读同步，无三级指南
         ├── SKILL.md
-        ├── examples/plan.example.json
+        ├── assets/example-injury.json
         ├── references/
-        │   ├── api-contract.md
-        │   └── option-codes.md
-        └── scripts/push_ugc.py
+        │   ├── api.md
+        │   └── field-schema.md
+        └── scripts/sync_injury.py
 ```
 
-每个三级目录内都包含一份 `SKILL.md`，提供接口地址、请求参数、调用模板和响应字段映射。`ugc-push-skill` 没有三级目录，由自身 `SKILL.md` 提供完整说明。
+每个三级目录内都包含一份 `SKILL.md`，提供接口地址、请求参数、调用模板和响应字段映射。`ugc-push-skill` 和 `sports-injury-skill` 没有三级目录，由自身 `SKILL.md` 提供完整说明。
 
 ## 支持的 Agent
 
@@ -128,7 +146,7 @@ cd honghuo-skill
 
 ## 本地配置
 
-七个接口共用一组鉴权变量，让 Agent 进程继承即可。变量名见 [.env.example](.env.example)。
+八个接口共用一组鉴权变量，让 Agent 进程继承即可。变量名见 [.env.example](.env.example)。
 
 | 环境变量 | 用途 |
 |---|---|
@@ -136,7 +154,7 @@ cd honghuo-skill
 | `MCN_API_APP_SECRET` | `app-secret` 请求头 |
 | `MCN_API_ACCESS_TOKEN` | JSON 顶层 `access_token`；知识付费内容样本表不需要 |
 
-UGC 推单另支持可选变量 `MCN_API_BASE_URL`、`MCN_API_TIMEOUT` 和 `MCN_API_MAX_MATCHES`，未设置时使用脚本默认值。
+伤停解读同步只使用 `MCN_API_APP_ID` 和 `MCN_API_APP_SECRET`，不需要 `MCN_API_ACCESS_TOKEN`。UGC 推单另支持可选变量 `MCN_API_BASE_URL`、`MCN_API_TIMEOUT` 和 `MCN_API_MAX_MATCHES`；伤停同步支持 `INJURY_API_BASE_URL`。未设置时使用脚本默认值。
 
 `.env` 不会被技能自动加载，桌面应用需在继承变量的环境中启动。凭据配置、网络白名单和快速验证见[安装与运行环境](honghuo-skill/references/installation.md)。
 
@@ -150,6 +168,7 @@ UGC 推单另支持可选变量 `MCN_API_BASE_URL`、`MCN_API_TIMEOUT` 和 `MCN_
 查询 2026 年 11 月大牛推单逐作者的订单量。
 查询昨天 PGC 付费用户数。
 把这份 2 串 1 方案推送到账号 59238317，价格 28。
+把这条伤停解读同步到后台。
 ```
 
 接口依据 [飞书《粉丝经济数据 API》](https://jnjr8fzspd.feishu.cn/docx/Si2tdPkN5oHiXKxZuFBcLkJRnBg) 和 [飞书《服务商数据统计 接口文档》](https://jnjr8fzspd.feishu.cn/docx/VevRdKlewodt7rxVljzcfyAgnmh)

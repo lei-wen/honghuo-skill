@@ -1,4 +1,4 @@
 interface:
   display_name: "红火数据查询"
-  short_description: "查询粉丝经济与服务商数据，并发布 UGC 推单方案"
-  default_prompt: "使用 $honghuo-skill 选择子技能并查询红火数据，或推送 UGC 推单方案。"
+  short_description: "查询红火数据、发布 UGC 推单并同步伤停解读"
+  default_prompt: "使用 $honghuo-skill 选择子技能并查询红火数据、推送 UGC 推单方案或同步伤停解读。"
